@@ -45,16 +45,11 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Frontend reproducible install and build
-        working-directory: frontend
+      - name: Verify local scripts and build from source
         run: |
-          npm ci
-          npm test
-          npm run build
-      - name: Include the frontend in the Java application
-        run: |
-          mkdir -p src/main/resources/static
-          cp -R frontend/dist/. src/main/resources/static/
+          bash -n scripts/setup-local.sh scripts/start-local.sh
+          bash scripts/setup-local.sh --build-only
+          (cd frontend && npm test)
       - name: Unit, property and PostgreSQL integration tests; coverage gate
         run: ./mvnw -B -ntp verify
       - name: Keep test evidence

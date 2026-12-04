@@ -11,6 +11,7 @@ pełne przejście na VM pozostaje do potwierdzenia.
 JDK 21 (java, javac, keytool), Node.js 24 z npm, PostgreSQL 18,
 klient psql, unzip i dostęp do internetu przy pobieraniu zależności.
 Maven Wrapper pobierze Maven 3.9.11. Nie trzeba instalować Mavena ani Gita.
+Kali domyślnie używa Zsh; skrypty uruchamiaj przez bash. Ręczne polecenia z read poniżej także wykonuj po wpisaniu bash.
 Wersje sprawdzisz przez java -version, javac -version, node --version,
 npm --version i psql --version. Ustaw JAVA_HOME na JDK 21, jeśli wskazuje inną wersję.
 
@@ -22,6 +23,31 @@ unzip nawyki-main.zip
 cd nawyki-main
 chmod +x mvnw
 ```
+
+## Szybka instalacja i ponowne uruchamianie
+
+Po zainstalowaniu wymaganych narzędzi, jako zwykły użytkownik w katalogu źródeł:
+
+```bash
+bash scripts/setup-local.sh
+bash scripts/start-local.sh
+```
+
+setup-local.sh sprawdza JDK 21 i Node 24, uruchamia PostgreSQL na Kali/Debian,
+tworzy brakującą rolę nawyki_local i dwie bazy, przygotowuje certyfikat oraz buduje
+React i JAR. Nie instaluje pakietów systemowych: ich wersje i polecenia zależą od dystrybucji.
+Poprosi o sudo, hasło nowej roli bazy i hasło nowego magazynu certyfikatu.
+Ponowne wykonanie zachowuje istniejące bazy, hasło roli i certyfikat.
+Nie usuwa danych i nie wykonuje testów. Hasła nie są zapisywane w skryptach.
+
+start-local.sh uruchamia przygotowaną aplikację, prosząc o hasło PostgreSQL
+i magazynu TLS. Po restarcie VM wystarczy ponownie wykonać tylko ten skrypt.
+Nie uruchamiaj go przez sudo. Dla tej konfiguracji używaj https://localhost:8443.
+Ostrzeżenie przeglądarki o własnym certyfikacie jest oczekiwane.
+
+Do samego budowania, bez tworzenia baz i certyfikatu, służy
+`bash scripts/setup-local.sh --build-only`. Ten wariant wykonuje również CI.
+Pozostałe sekcje wyjaśniają czynności wykonywane przez skrypty i osobne testowanie.
 
 ## Bazy danych
 

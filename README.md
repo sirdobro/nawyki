@@ -39,7 +39,8 @@ Wersje: Spring Boot 3.5.16, Flyway 11.20.3, Maven 3.9.11, React 19.3.1, Vite 8.3
 W GitHub wybierz **Code -> Download ZIP**, rozpakuj źródła i postępuj według
 [instrukcji dla Linuksa](docs/local-running.md). Zawiera ona konfigurację lokalnego
 PostgreSQL, build React/JAR, lokalny HTTPS oraz testy na oddzielnej bazie.
-Nie wymaga CI/CD ani usług hostingowych. Te same źródła nadal buduje GitHub Actions,
+Po przygotowaniu narzędzi wystarczą `bash scripts/setup-local.sh` i
+`bash scripts/start-local.sh`. Nie wymaga CI/CD ani usług hostingowych. Te same źródła nadal buduje GitHub Actions,
 a VPS automatycznie pobiera gotowe obrazy z wydań.
 
 ## Budowanie i testy
