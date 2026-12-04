@@ -13,7 +13,8 @@ import org.springframework.http.*;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "app.allowed-origin=https://localhost:8443")
 class JournalApiIT {
     @Autowired TestRestTemplate http;
     @Autowired JdbcClient jdbc;
@@ -52,6 +53,8 @@ class JournalApiIT {
         assertEquals(403, http.postForEntity("/api/accounts", Map.of(), Map.class).getStatusCode().value());
         Client c = guest(); var h = new HttpHeaders(); h.set(HttpHeaders.COOKIE, c.csrfCookie()); h.set("X-XSRF-TOKEN", c.csrf()); h.setOrigin("https://other.invalid");
         assertEquals(403, http.exchange("/api/accounts", HttpMethod.POST, new HttpEntity<>(Map.of(), h), Map.class).getStatusCode().value());
+        h.setOrigin("https://localhost:8443");
+        assertEquals(201, http.exchange("/api/accounts", HttpMethod.POST, new HttpEntity<>(Map.of(), h), Map.class).getStatusCode().value());
         assertEquals(401, http.getForEntity("/api/habits", Map.class).getStatusCode().value());
     }
     @Test void keysAreHashedLoginRequiresSwitchConfirmationAndLogoutRevokesSession() {

@@ -11,6 +11,7 @@ import java.time.Clock;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -27,7 +28,8 @@ public class WebSecurity {
     public static final String COOKIE = "__Host-nawyki-session";
     @Bean Clock applicationClock() { return Clock.systemUTC(); }
 
-    @Bean SecurityFilterChain security(HttpSecurity http, AccountService accounts) throws Exception {
+    @Bean SecurityFilterChain security(HttpSecurity http, AccountService accounts,
+            @Value("${app.allowed-origin:https://nawyki.intmain.cc}") String allowedOrigin) throws Exception {
         var csrf = new CookieCsrfTokenRepository();
         csrf.setCookieName("__Host-nawyki-csrf");
         csrf.setCookieCustomizer(cookie -> cookie.secure(true).httpOnly(true).path("/").sameSite("Strict"));
@@ -56,7 +58,7 @@ public class WebSecurity {
                         // Exact Origin comparison supplements Spring's CSRF token validation.
                         String origin = request.getHeader("Origin");
                         boolean mutation = !List.of("GET", "HEAD", "OPTIONS").contains(request.getMethod());
-                        if (mutation && origin != null && !origin.equals("https://nawyki.intmain.cc")) {
+                        if (mutation && origin != null && !origin.equals(allowedOrigin)) {
                             jsonError(response, 403, "ORIGIN_REJECTED");
                             return;
                         }

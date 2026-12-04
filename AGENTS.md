@@ -60,7 +60,9 @@ Do not generate pretend deployment workflows that silently skip required tests. 
 
 ## Project work log
 
-For this nawyki project only, maintain C:\Users\mikep\Documents\Studia\projekty\work_log.md after important completed steps. The user explicitly requested ongoing updates. This is not a global preference for unrelated projects.
+For this nawyki project only, maintain C:\Users\mikep\Documents\Studia\projekty\nawyki\work_log.md after important completed steps. The user explicitly requested ongoing updates. This is not a global preference for unrelated projects.
+
+The permanent private project-materials directory is C:\Users\mikep\Documents\Studia\projekty\nawyki. It contains lab-script-pl.pdf, szablon-dokumentacji-projektu.docx and the authoritative work_log.md. Use it for project documentation work; keep private course materials and personal metadata out of the public repository. The source checkout remains C:\Users\mikep\Documents\Prog\nawyki.
 
 Record concise chronological entries prefixed `Human:` or `Agent:` with dates where known. Include significant decisions actually approved, implementation milestones, verified tests, commits/pushes, server changes and user-completed account setup. Do not copy the conversation, routine tool calls or unexecuted plans. Never include credentials, access keys, private SSH keys or personal journal data. Preserve existing history and keep the current checkpoint accurate. Distinguish user-reported actions from independently verified results. If access is unavailable, request the narrowly scoped filesystem permission and report any unrecorded updates honestly.
 
