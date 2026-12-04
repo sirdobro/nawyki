@@ -33,10 +33,31 @@ bash scripts/setup-local.sh
 bash scripts/start-local.sh
 ```
 
+Przed instalacją można wykonać samą diagnostykę:
+
+```bash
+bash scripts/setup-local.sh --check-only
+```
+
+Raport zbiera wszystkie brakujące narzędzia i niezgodne wersje, w tym javac,
+keytool oraz JAVA_HOME. Podaje sugerowane polecenia dla apt, dnf, Homebrew,
+pacman i pkg albo odsyła do instalacji producenta. Nazwy pakietów i dostępność
+wersji zależą od repozytoriów systemu: sprawdź je przed instalacją. Instrukcje
+wyboru java i javac nie są wykonywane automatycznie. Pełny JDK 21 jest wymagany,
+samo środowisko JRE nie wystarcza. Przykłady instalacji:
+[JDK](https://adoptium.net/installation/archives/),
+[Node](https://nodejs.org/en/download),
+[PostgreSQL](https://www.postgresql.org/download/).
+
 setup-local.sh sprawdza JDK 21 i Node 24, uruchamia PostgreSQL na Kali/Debian,
+a na innych systemach wymaga wcześniej uruchomionego serwera PostgreSQL na localhost:5432;
 tworzy brakującą rolę nawyki_local i dwie bazy, przygotowuje certyfikat oraz buduje
 React i JAR. Nie instaluje pakietów systemowych: ich wersje i polecenia zależą od dystrybucji.
-Poprosi o sudo, hasło nowej roli bazy i hasło nowego magazynu certyfikatu.
+Na systemach uniksowych z kontem systemowym postgres używa sudo -u postgres;
+na macOS z Homebrew używa bieżącego użytkownika jako administratora lokalnej bazy.
+Przy niestandardowym uwierzytelnieniu trzeba najpierw przygotować dostęp administratora.
+Nie deklarujemy przetestowania wszystkich odmian Uniksa; potwierdzony ręcznie jest start na Kali.
+Poprosi w razie potrzeby o sudo, hasło nowej roli bazy i hasło nowego magazynu certyfikatu.
 Ponowne wykonanie zachowuje istniejące bazy, hasło roli i certyfikat.
 Nie usuwa danych i nie wykonuje testów. Hasła nie są zapisywane w skryptach.
 

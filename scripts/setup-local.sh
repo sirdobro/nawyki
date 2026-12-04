@@ -3,38 +3,44 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 mode=${1:-}
-[[ $# -le 1 && ( -z $mode || $mode == --build-only ) ]] || fail "Uzycie: bash scripts/setup-local.sh [--build-only]"
-for tool in java javac node npm; do
-    command -v "$tool" >/dev/null || fail "Brak $tool. Zainstaluj JDK 21 oraz Node 24 z npm."
-done
-java_version=$(java -version 2>&1)
-[[ $java_version == *'version "21.'* ]] || fail "Wymagana Java 21. Sprawdz java -version i JAVA_HOME."
-[[ $(javac -version 2>&1) == 'javac 21.'* ]] || fail "Wymagany kompilator javac 21."
-[[ $(node --version) == v24.* ]] || fail "Wymagany Node.js 24."
+[[ $# -le 1 && ( -z $mode || $mode == --build-only || $mode == --check-only ) ]] || fail "Uzycie: bash scripts/setup-local.sh [--build-only|--check-only]"
+source scripts/local-requirements.sh
+scope=full
+[[ $mode != --build-only ]] || scope=build
+check_local_requirements "$scope" || exit 1
+[[ $mode != --check-only ]] || exit 0
 export MAVEN_OPTS=${MAVEN_OPTS:--Xmx384m}
 
 if [[ $mode != --build-only ]]; then
     [[ $EUID -ne 0 ]] || fail "Uruchom jako zwykly uzytkownik, bez sudo. Skrypt poprosi o sudo tylko dla PostgreSQL."
-    for tool in psql pg_isready keytool sudo; do
-        command -v "$tool" >/dev/null || fail "Brak $tool. Wymagane: PostgreSQL z klientem, JDK 21 i sudo."
-    done
     if ! pg_isready -h localhost -p 5432 >/dev/null 2>&1; then
-        command -v pg_ctlcluster >/dev/null || fail "Uruchom lokalny PostgreSQL na porcie 5432 i powtorz skrypt."
-        sudo pg_ctlcluster 18 main start
+        if command -v pg_ctlcluster >/dev/null; then
+            sudo pg_ctlcluster 18 main start
+        else
+            fail "Uruchom PostgreSQL 18 poleceniem swojego systemu (np. brew services start postgresql@18 na macOS). Serwer musi miec klaster i nasluchiwac na localhost:5432."
+        fi
     fi
     pg_isready -h localhost -p 5432 >/dev/null || fail "PostgreSQL nie odpowiada na porcie 5432."
-    if [[ $(sudo -u postgres psql -X -tAc "SELECT 1 FROM pg_roles WHERE rolname='nawyki_local'") != 1 ]]; then
-        sudo -u postgres psql -X -v ON_ERROR_STOP=1 -c 'CREATE ROLE nawyki_local LOGIN;'
+    pg_admin() {
+        if [[ $(uname -s) == Darwin ]]; then
+            "$@"
+        else
+            sudo -u postgres "$@"
+        fi
+    }
+    pg_admin psql -X -d postgres -v ON_ERROR_STOP=1 -c 'SELECT 1;' >/dev/null || fail "Brak lokalnego dostepu administratora PostgreSQL. Skonfiguruj uwierzytelnienie w swoim systemie i powtorz instalacje."
+    if [[ $(pg_admin psql -X -d postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname='nawyki_local'") != 1 ]]; then
+        pg_admin psql -X -d postgres -v ON_ERROR_STOP=1 -c 'CREATE ROLE nawyki_local LOGIN;'
         printf '%s\n' 'Ustaw haslo nowej roli PostgreSQL nawyki_local:'
-        sudo -u postgres psql -X -v ON_ERROR_STOP=1 -c '\password nawyki_local'
+        pg_admin psql -X -d postgres -v ON_ERROR_STOP=1 -c '\password nawyki_local'
     else
         printf '%s\n' 'Rola nawyki_local istnieje; jej haslo pozostaje bez zmian.'
     fi
     for database in nawyki_local nawyki_test; do
-        if [[ $(sudo -u postgres psql -X -tAc "SELECT 1 FROM pg_database WHERE datname='$database'") != 1 ]]; then
-            sudo -u postgres createdb -O nawyki_local "$database"
+        if [[ $(pg_admin psql -X -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='$database'") != 1 ]]; then
+            pg_admin createdb -O nawyki_local "$database"
         else
-            owner=$(sudo -u postgres psql -X -tAc "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname='$database'")
+            owner=$(pg_admin psql -X -d postgres -tAc "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname='$database'")
             [[ $owner == nawyki_local ]] || fail "Baza $database ma innego wlasciciela. Nie zmieniono jej; sprawdz konfiguracje."
         fi
     done

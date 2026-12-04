@@ -47,7 +47,8 @@ jobs:
           cache: maven
       - name: Verify local scripts and build from source
         run: |
-          bash -n scripts/setup-local.sh scripts/start-local.sh
+          bash -n scripts/setup-local.sh scripts/start-local.sh scripts/local-requirements.sh
+          python3 scripts/test-local-requirements.py
           bash scripts/setup-local.sh --build-only
           (cd frontend && npm test)
       - name: Unit, property and PostgreSQL integration tests; coverage gate
