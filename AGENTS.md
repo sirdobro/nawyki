@@ -52,7 +52,16 @@ The selected repository is https://github.com/sirdobro/nawyki.git and the intend
 
 Target one provider/VPS for the complete application and PostgreSQL. The user purchased OVHcloud VPS-1 running Ubuntu 26.04 LTS on x86_64, administered as ubuntu using a dedicated SSH key. Read docs/vps-security.md and docs/hosting-setup.md before server changes. The target hostname is nawyki.intmain.cc, with DNS managed at Cloudflare. Serve the built React files through Spring; Node is needed for frontend builds, not as a separate production server.
 
-The desired workflow is GitHub Actions build/test followed by deployment and online manual verification. The VPS runtime (Docker, private PostgreSQL, Caddy) is installed. DNS and public HTTPS for nawyki.intmain.cc were verified on 2026-10-31; Cloudflare proxy is enabled and independently verified (HTTPS 200, Server: cloudflare, dynamic response). The foundation Java/React application and CI are implemented and first deployed as df4b2f2. Accounts and habits are implemented and deployed as f2ab4c9, with 25 passing tests and public browser/API verification recorded in docs/verification.md; current deployment must still be checked in /api/status. The minimal workout journal is implemented and deployed as 15eeba6, verified by CI and public API; external-browser UI verification remains separate. Statistics and schedule-aware streaks are implemented; see docs/statistics.md. Both account-scoped SSE streams and frontend synchronization are implemented; see docs/sse.md and verify current CI evidence. GitHub Actions verifies and publishes a public release image; the VPS pulls it without GitHub credentials or an SSH key on GitHub. No credentials, workflow executions, passing checks or live URLs may be assumed.
+The complete application is implemented: accounts, habits and history, minimal workouts,
+schedule-aware streaks, reports, both account-scoped SSE streams and concurrent report tasks.
+GitHub Actions verifies and publishes public release images; the VPS pulls them without
+GitHub credentials or an SSH private key on GitHub. Source ZIP builds are supported by
+scripts/setup-local.sh and scripts/start-local.sh; see docs/local-running.md.
+The user confirmed local build, HTTPS, data persistence after reboot, manual synchronization,
+64 Java tests and 11 JavaScript tests on Kali on 2026-12-04. CI 47406123069 for 343e9aa
+also verified 4 preflight tests and domain coverage of 121/121 lines, 137/142 branches.
+See docs/evidence and docs/verification.md. Historical server setup notes describe earlier states.
+Verify later releases separately; do not assume future checks or deployments succeeded.
 
 Use short-lived branches and reviewable changes. Do not push, provision paid resources, deploy, publish or modify account settings unless authorized. A request for a local commit does not authorize a push.
 

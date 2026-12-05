@@ -75,6 +75,6 @@ networks:
     internal: true
   edge:
 
-# Application service will be added once a tested Java image exists.
-# It will join both networks, use the nawyki DB role, and publish no host port.
+# The application service is defined in compose.app.yaml; use both files together.
+# It joins both networks, uses the nawyki DB role, and publishes no host port.
 # Never run `docker compose down -v` unless data deletion is intentional.

@@ -28,11 +28,11 @@ Otwarcie prywatnej zakładki przy aktywnej sesji innego konta nie może po cichu
 
 Każdy nawyk, wykonanie i trening należy do konta. Repozytoria ograniczają operacje przez identyfikator konta z sesji, nigdy na podstawie zaufania do accountId z klienta. Weryfikujemy także zasoby podrzędne i zbiorcze raporty. Oba SSE przesyłają jedynie zdarzenia aktualnego konta; utrata ważności sesji zamyka strumień.
 
-Testy obejmą dwa konta, próby odczytu/zmiany cudzych identyfikatorów, izolację SSE, rotację klucza, wygasanie/wylogowanie sesji, CSRF i brak surowych kluczy w bazie. Migracje muszą uwzględnić właściciela danych od pierwszej wersji.
+Testy obejmują dwa konta, próby odczytu/zmiany cudzych identyfikatorów, izolację SSE, rotację klucza, wygasanie/wylogowanie sesji, CSRF i brak surowych kluczy w bazie. Migracje uwzględniają właściciela danych od pierwszej wersji.
 
 ## Implementacja kont i nawyków (2026-11-01)
 
-Tokeny mają 32 losowe bajty zakodowane jako 43 znaki Base64URL bez dopełnienia. Baza zapisuje SHA-256 klucza i niezależnego tokenu sesji. Cookie sesji i CSRF mają prefiks __Host-, Secure, HttpOnly, Path=/, SameSite=Strict. GET /api/auth/csrf wydaje maskowany token do nagłówka X-XSRF-TOKEN; Spring Security sprawdza go przy każdej operacji zmieniającej stan, także tworzeniu konta i logowaniu. Jeśli nagłówek Origin występuje, musi dokładnie odpowiadać https://nawyki.intmain.cc.
+Tokeny mają 32 losowe bajty zakodowane jako 43 znaki Base64URL bez dopełnienia. Baza zapisuje SHA-256 klucza i niezależnego tokenu sesji. Cookie sesji i CSRF mają prefiks __Host-, Secure, HttpOnly, Path=/, SameSite=Strict. GET /api/auth/csrf wydaje maskowany token do nagłówka X-XSRF-TOKEN; Spring Security sprawdza go przy każdej operacji zmieniającej stan, także tworzeniu konta i logowaniu. Jeśli nagłówek Origin występuje, musi dokładnie odpowiadać app.allowed-origin. Domyślna wartość to https://nawyki.intmain.cc; lokalny skrypt ustawia https://localhost:8443.
 
 Tworzenie kont: globalnie 30 prób na godzinę; logowanie/rotacja/usuwanie: wspólne 120 prób na minutę. Liczniki są atomowe w PostgreSQL i nie zapisują adresów IP. To prosty limit dla demonstracji: jedna osoba może wyczerpać limit wszystkim; nie jest to pełna ochrona przed odmową usługi. Stare liczniki usuwamy podczas kolejnej próby, wygasłe sesje podczas wydawania sesji. Nie dodajemy osobnego systemu monitoringu.
 

@@ -1,0 +1,65 @@
+[
+  {
+    "name": "cc.intmain.nawyki.application.ParallelReportTest",
+    "tests": "4",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  {
+    "name": "cc.intmain.nawyki.domain.DailyStreakTest",
+    "tests": "7",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  {
+    "name": "cc.intmain.nawyki.domain.HabitProgressTest",
+    "tests": "11",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  {
+    "name": "cc.intmain.nawyki.domain.HabitRulesTest",
+    "tests": "5",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  {
+    "name": "cc.intmain.nawyki.domain.WorkoutRulesTest",
+    "tests": "5",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  {
+    "name": "cc.intmain.nawyki.http.FoundationApiIT",
+    "tests": "5",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  {
+    "name": "cc.intmain.nawyki.http.JournalApiIT",
+    "tests": "11",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  {
+    "name": "cc.intmain.nawyki.http.JournalStreamsIT",
+    "tests": "9",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  {
+    "name": "cc.intmain.nawyki.http.WorkoutApiIT",
+    "tests": "7",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  }
+]

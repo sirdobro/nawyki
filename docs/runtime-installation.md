@@ -1,5 +1,11 @@
 # Instalacja środowiska VPS 2026-10-31
 
+Ten dokument jest rejestrem kolejnych etapów przygotowania serwera.
+Datowane opisy wcześniejszych stanów pozostawiono jako historię.
+Aktualny sposób uruchomienia opisuje [deploy/README.md](../deploy/README.md),
+a bieżące wyniki [verification.md](verification.md).
+
+
 ## Wykonane czynności
 
 1. Sprawdzono zasoby, dostęp sudo, stan zapory i dostępność pakietów Ubuntu 26.04.1 LTS.

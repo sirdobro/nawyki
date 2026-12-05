@@ -1,73 +1,72 @@
-# Plan API
+# Opis API
 
-Zatwierdzono wieloużytkownikowe konta z kluczem dostępu. Do kontraktów dojdą tworzenie konta, wymiana klucza na sesję, wylogowanie, unieważnienie sesji, rotacja klucza, eksport i usunięcie własnego konta. Wszystkie poniższe zasoby i SSE wymagają sesji oraz izolacji kont. 401/403 mają zastosowanie zgodnie z kontraktem; dla cudzego zasobu nie ujawniamy jego istnienia. Szczegóły: authentication.md.
+API służy do komunikacji interfejsu użytkownika z częścią serwerową aplikacji. Udostępnia 28 endpointów zwracających JSON oraz dwa endpointy przesyłające powiadomienia SSE. Adres każdego endpointu powstaje przez dodanie ścieżki z tabeli do adresu aplikacji, np. https://localhost:8443. Definicje tras znajdują się w klasach JournalRoutes, WorkoutRoutes, ReportRoutes, FoundationRoutes i JournalStreams.
 
-Zaimplementowano endpointy kont i nawyków opisane poniżej. Endpointy /api/workouts są także zaimplementowane. Wiersze /api/statistics i /api/events pozostają planem. Daty: YYYY-MM-DD w strefie użytkownika. Zwykłe odpowiedzi i błędy: JSON; SSE używa text/event-stream z danymi JSON.
+Większość operacji wymaga zalogowania. Klient przesyła wtedy ciasteczko sesji o nazwie __Host-nawyki-session. Bez logowania dostępne są informacje o stanie aplikacji (/api/health/* i /api/status), pobranie tokenu CSRF (/api/auth/csrf), sprawdzenie stanu logowania (/api/auth/me), utworzenie konta i logowanie. Wszystkie operacje dotyczą wyłącznie danych bieżącego konta. Próba odczytu lub zmiany cudzego zasobu kończy się takim samym kodem 404 jak próba dostępu do zasobu nieistniejącego.
 
-| Metoda | Ścieżka | Znaczenie | Planowane odpowiedzi |
-|---|---|---|---|
-| GET | /api/habits | Lista aktywnych lub archiwalnych nawyków | 200 |
-| POST | /api/habits | Utworzenie nawyku | 201, 422 |
-| GET | /api/habits/{id} | Szczegóły | 200, 404 |
-| PATCH | /api/habits/{id} | Zmiana nazwy | 200, 404, 422 |
-| POST | /api/habits/{id}/archive | Idempotentna archiwizacja | 200, 404 |
-| PUT | /api/habits/{id}/completions/{date} | Idempotentne wykonanie | 200, 404, 422 |
-| DELETE | /api/habits/{id}/completions/{date} | Idempotentne cofnięcie; JSON z wynikiem | 200, 404, 422 |
-| GET | /api/habits/{id}/completions?from=&to= | Historia w zakresie | 200, 404, 422 |
-| GET | /api/today?date= | Plan wybranego dnia i cele tygodnia | 200, 422 |
-| GET | /api/workouts?from=&to= | Historia treningów | 200, 422 |
-| POST | /api/workouts | Atomowy zapis treningu | 201, 422 |
-| GET | /api/workouts/{id} | Szczegóły treningu | 200, 404 |
-| PUT | /api/workouts/{id} | Atomowa aktualizacja | 200, 404, 422 |
-| DELETE | /api/workouts/{id} | Usunięcie treningu; JSON z wynikiem | 200, 404 |
-| GET | /api/statistics?period=&start= | Tydzień/miesiąc, nawyki i liczba treningów | 200, 422 |
-| GET | /api/events/habits | SSE zmian definicji i wykonań nawyków | 200 |
-| GET | /api/events/workouts | SSE zmian dziennika treningowego | 200 |
+Żądania zmieniające dane wymagają dodatkowo tokenu CSRF, także przy tworzeniu konta i logowaniu. Token oraz nazwę nagłówka, w którym należy go przesłać, zwraca GET /api/auth/csrf. Klient musi również zachować ciasteczko otrzymane w tej odpowiedzi. Brak ważnej sesji przy operacji chronionej powoduje odpowiedź 401. Niepoprawny token CSRF lub niedozwolony adres źródłowy w nagłówku Origin powoduje odpowiedź 403. Są to wspólne zasady, dlatego kodów 401 i 403 wynikających z tych zabezpieczeń nie powtarzano w każdym wierszu tabeli.
 
-400 oznacza nieczytelny JSON lub niepoprawny format żądania, 422 poprawnie odczytane dane łamiące reguły. 409 rezerwujemy dla rzeczywistych konfliktów; duplikat idempotentnego PUT wykonania nie jest konfliktem. 500 nie ujawnia szczegółów infrastruktury. Po ustaleniu logowania dodamy spójne 401/403.
+W tabeli określono dane wejściowe, wynik i przewidziane kody odpowiedzi. Parametry id oraz date zapisane w nawiasach klamrowych są częścią ścieżki; pozostałe parametry GET przekazuje się w adresie po znaku ?. Identyfikatory mają format UUID, a daty format YYYY-MM-DD. Daty w interfejsie są wyświetlane w polskiej kolejności. Bieżący dzień aplikacja ustala w strefie czasowej Europe/Warsaw.
 
-Walidacja zwraca listę błędów z kodem, polem i czytelnym komunikatem. SSE nie przekazuje sekretów ani pełnych zbędnych danych; zdarzenie wskazuje rodzaj zmiany i identyfikator zasobu. Potrzebne są heartbeat, sprzątanie po rozłączeniu i odświeżenie REST po wznowieniu połączenia.
+| Metoda | Ścieżka | Żądanie | Odpowiedź | Kody odpowiedzi |
+|---|---|---|---|---|
+| GET | /api/health/live | Nie wymaga parametrów. | JSON: status równy UP. | 200 |
+| GET | /api/health/ready | Nie wymaga parametrów. | JSON: status UP lub DOWN; sprawdzenie dostępu do bazy. | 200, 503 |
+| GET | /api/status | Nie wymaga parametrów. | JSON z etapem aplikacji (stage), wersją (release) i informacją accountCreationEnabled. | 200 |
+| GET | /api/auth/csrf | Nie wymaga parametrów. | JSON z tokenem (token), nazwą nagłówka (headerName) oraz ciasteczko CSRF. | 200 |
+| GET | /api/auth/me | Nie wymaga parametrów. | JSON z authenticated; po zalogowaniu także accountId, today i timeZone. | 200 |
+| POST | /api/accounts | Nie wymaga treści żądania. | JSON z accountId i accessKey oraz ciasteczko nowej sesji. | 201, 409, 429 |
+| POST | /api/auth/login | JSON: accessKey; opcjonalnie confirmSwitch. | JSON z accountId oraz ciasteczko nowej sesji. | 200, 400, 401, 409, 429 |
+| POST | /api/auth/logout | Nie wymaga treści żądania. | JSON: signedOut=true; unieważnienie bieżącej sesji. | 200 |
+| POST | /api/auth/logout-all | Nie wymaga treści żądania. | JSON: signedOut=true; unieważnienie wszystkich sesji konta. | 200 |
+| POST | /api/auth/rotate | JSON: accessKey z obecnym kluczem. | JSON z nowym accessKey oraz ciasteczko nowej sesji. | 200, 400, 401, 429 |
+| DELETE | /api/account | JSON: accessKey z obecnym kluczem. | JSON: signedOut=true; konto i jego dane zostają usunięte. | 200, 400, 401, 429 |
+| GET | /api/account/export | Nie wymaga parametrów. | Plik JSON: formatVersion=2, timeZone oraz nawyki, wykonania i treningi. | 200 |
+| GET | /api/habits | Nie wymaga parametrów. | JSON z tablicą habits obejmującą własne nawyki aktywne i archiwalne. | 200 |
+| POST | /api/habits | JSON z danymi nawyku; opis poniżej tabeli. | JSON z danymi utworzonego nawyku, w tym id. | 201, 400, 422 |
+| GET | /api/habits/{id} | Identyfikator nawyku w ścieżce. | JSON z danymi wskazanego nawyku. | 200, 400, 404 |
+| PATCH | /api/habits/{id} | Identyfikator w ścieżce; JSON z nową nazwą name. | JSON: saved=true. | 200, 400, 404, 422 |
+| POST | /api/habits/{id}/archive | Identyfikator w ścieżce; bez treści żądania. | JSON: archived=true. | 200, 400, 404 |
+| GET | /api/habits/{id}/completions | Identyfikator w ścieżce; opcjonalne parametry from i to. | JSON z tablicą dat wykonania dates. | 200, 400, 404, 422 |
+| GET | /api/habits/{id}/progress | Identyfikator nawyku w ścieżce. | JSON z postępem i seriami nawyku; struktura opisana poniżej. | 200, 400, 404 |
+| PUT | /api/habits/{id}/completions/{date} | Identyfikator i data w ścieżce; bez treści żądania. | JSON: completed=true oraz wskazana date. | 200, 400, 404, 422 |
+| DELETE | /api/habits/{id}/completions/{date} | Identyfikator i data w ścieżce; bez treści żądania. | JSON: completed=false oraz wskazana date. | 200, 400, 404, 422 |
+| GET | /api/today | Opcjonalny parametr adresu date. | JSON z datą planu, dzisiejszą datą oraz tablicą habits z informacją o wykonaniu i celu tygodniowym. | 200, 400, 422 |
+| GET | /api/workouts | Opcjonalne parametry adresu from i to. | JSON z tablicą workouts; wpis zawiera id, date, exerciseNames i setCount. | 200, 400, 422 |
+| POST | /api/workouts | JSON z danymi treningu; opis poniżej tabeli. | JSON z zapisanym treningiem i jego id. | 201, 400, 422 |
+| GET | /api/workouts/{id} | Identyfikator treningu w ścieżce. | JSON z datą, ćwiczeniami i seriami treningu. | 200, 400, 404 |
+| PUT | /api/workouts/{id} | Identyfikator w ścieżce; JSON z całym treningiem. | JSON z pełnymi danymi treningu po aktualizacji. | 200, 400, 404, 422 |
+| DELETE | /api/workouts/{id} | Identyfikator w ścieżce; bez treści żądania. | JSON: deleted=true; brak wpisu powoduje 404. | 200, 400, 404 |
+| GET | /api/reports | Opcjonalne parametry adresu period (week lub month) i date. | JSON z granicami raportu, today, timeZone, podsumowaniami habits i liczbą treningów workoutCount. | 200, 400, 422, 503 |
+| GET | /api/events/habits | Subskrypcja SSE; wymaga sesji. | Strumień powiadomień o zmianach nawyków i wykonań. | 200, 429 |
+| GET | /api/events/workouts | Subskrypcja SSE; wymaga sesji. | Strumień powiadomień o zmianach treningów. | 200, 429 |
 
-## Dostęp i konta — zaimplementowane
+Dane nawyku. Przy tworzeniu nawyku klient przesyła nazwę w polu name, datę rozpoczęcia w startDate oraz rodzaj harmonogramu w scheduleType. Dozwolone wartości to DAILY (codziennie), SELECTED_DAYS (wybrane dni tygodnia) i WEEKLY_GOAL (cel tygodniowy). Harmonogram SELECTED_DAYS wymaga tablicy days z numerami dni od 1 do 7, gdzie 1 oznacza poniedziałek. Harmonogram WEEKLY_GOAL wymaga pola weeklyTarget z liczbą dni od 1 do 7.
 
-| Metoda | Ścieżka | Odpowiedź |
-|---|---|---|
-| GET | /api/auth/csrf | 200: token, headerName i cookie CSRF |
-| GET | /api/auth/me | 200: authenticated; po zalogowaniu także accountId, today, timeZone |
-| POST | /api/accounts | 201: accountId, accessKey (tylko przy utworzeniu), cookie sesji; 409 aktywna sesja; 429 limit |
-| POST | /api/auth/login | JSON accessKey, opcjonalnie confirmSwitch; 200 accountId i cookie; 401 zły klucz, 409 wymaga potwierdzenia |
-| POST | /api/auth/logout | 200 signedOut; usuwa bieżącą sesję i cookie |
-| POST | /api/auth/logout-all | 200 signedOut; usuwa wszystkie sesje konta |
-| POST | /api/auth/rotate | JSON accessKey; 200 nowy accessKey i cookie; stary klucz i sesje przestają działać |
-| GET | /api/account/export | 200 JSON do pobrania: formatVersion, timeZone, habits wraz z completions |
-| DELETE | /api/account | JSON accessKey; 200 signedOut; kaskadowo usuwa dane konta |
+Nazwa nawyku musi mieć od 1 do 100 znaków po usunięciu spacji z początku i końca. Data rozpoczęcia nie może być późniejsza niż dzisiaj. Odpowiedź zawiera identyfikator id oraz pola name, scheduleType, days, weeklyTarget, startDate i archivedOn. Pusty tekst w archivedOn oznacza, że nawyk nie jest zarchiwizowany. Aktualizacja metodą PATCH pozwala zmienić nazwę; nie zmienia harmonogramu.
 
-Poza tworzeniem konta, logowaniem, csrf/me i endpointami stanu trasy wymagają ważnej sesji (401). Każdy zapis wymaga tokenu CSRF (403). Rotacja/usuwanie także ponownie okazują klucz (401). Limity mogą zwracać 429.
+Wybór zakresu historii. Parametr from określa pierwszy dzień, a to ostatni dzień pobieranej historii. Wynik uwzględnia oba te dni. Zakres nie może być dłuższy niż pięć lat. Jeżeli klient nie poda dat, historia nawyku obejmuje okres od dnia przypadającego miesiąc przed dzisiejszą datą do dzisiaj. Lista treningów domyślnie obejmuje okres od początku bieżącego miesiąca do dzisiaj. Endpoint /api/today bez parametru date zwraca plan na dzisiaj.
 
-POST /api/habits: {name, scheduleType, days, weeklyTarget, startDate}. scheduleType: DAILY, SELECTED_DAYS lub WEEKLY_GOAL. days to liczby 1–7 (poniedziałek–niedziela); weeklyTarget to 1–7 dla celu tygodniowego; pozostałe warianty ignorują nieużywane wartości. startDate jest wymagane i nie może być przyszłe. PATCH przyjmuje {name}. Zmiana harmonogramu nie jest obsługiwana. Obiekt nawyku zawiera id, name, scheduleType, days, weeklyTarget, startDate, archivedOn (pusty tekst oznacza brak archiwizacji). GET /api/habits zwraca {habits:[...]}, GET historii {dates:[YYYY-MM-DD,...]}, GET planu dnia {date,today,habits:[...]} z completed i weekCount. Historia przyjmuje zakres do pięciu lat, domyślnie ostatni miesiąc; interfejs pokazuje ostatnie 30 dni. PUT/DELETE wykonania nie wymagają treści JSON. Zapis dat przyszłych, sprzed rozpoczęcia, niezaplanowanych lub od daty archiwizacji zwraca 422.
+Wybór okresu podsumowania. Endpoint /api/reports przyjmuje parametr period o wartości week lub month oraz parametr date wskazujący dzień należący do wybranego okresu. Wartość week oznacza tydzień od poniedziałku do niedzieli, a month miesiąc kalendarzowy. Bez parametrów zwracany jest raport bieżącego tygodnia. Tego zakresu raportu nie należy utożsamiać z tygodniem konkretnego nawyku: cel tygodniowy jest rozliczany w kolejnych okresach po siedem dni od daty rozpoczęcia nawyku.
 
-Walidacja: {code:"VALIDATION",errors:[{field,message}]}. Pozostałe błędy mają code i opcjonalnie message. Maksymalna odczytywana treść JSON to 16 KiB (400 po przekroczeniu). Nie zwracamy klucza w szczegółach błędu. GET /api/status pokazuje stage=habits-and-workouts i accountCreationEnabled=true.
+Wyniki obliczeń nawyku. Obiekt progress zawiera liczbę wykonań completed, liczbę zaplanowanych dni scheduled, listę okresów periods oraz dane serii streak. Każdy okres ma daty from i to, liczbę wykonań completed, cel target i status. Status MET oznacza osiągnięcie celu, MISSED zakończony okres bez osiągnięcia celu, IN_PROGRESS okres nadal trwający, a PARTIAL niepełny okres zakończony przez archiwizację nawyku, w którym cel nie został osiągnięty.
 
-## Treningi — zaimplementowane
+W obiekcie streak pole current oznacza bieżącą serię, a best najlepszą serię. Pole unit określa jednostkę: OCCURRENCES dla kolejnych wykonań zgodnych z harmonogramem albo WEEKS dla kolejnych osiągniętych celów tygodniowych. Pole archived informuje o archiwizacji nawyku. Serie są obliczane z całej historii do dzisiaj lub do zakończenia aktywności nawyku; zmiana okresu raportu nie ogranicza historii użytej do ich obliczenia.
 
-GET /api/workouts?from=YYYY-MM-DD&to=YYYY-MM-DD zwraca {workouts:[{id,date,exerciseNames,setCount}]}, najnowsze daty najpierw. Domyślny zakres: początek bieżącego miesiąca do dzisiaj; do pięciu lat na zapytanie. Interfejs wybiera jeden miesiąc.
+Liczba completed w raporcie obejmuje tylko wykonania z wybranego zakresu dat. Dla celu tygodniowego lista periods przedstawia jednak całe siedmiodniowe okresy nawyku, które przynajmniej częściowo przypadają na zakres raportu. Pole target w każdym z nich określa wymagany cel. Dla takiego nawyku scheduled ma wartość 0 i nie służy do obliczania procentu realizacji. Endpoint /api/habits/{id}/progress pokazuje postęp dla dzisiejszego dnia lub obejmującego go okresu tygodniowego oraz serię obliczoną z całej historii.
 
-POST /api/workouts tworzy cały trening (201); GET /api/workouts/{id} zwraca cały wpis (200); PUT pod tym samym adresem zastępuje go w całości (200); DELETE usuwa cały wpis (200 {deleted:true}). Nieistniejący lub cudzy wpis: 404. Wszystkie trasy wymagają sesji (401), zapisy także CSRF (403). Błędny kształt/JSON/UUID: 400; niepoprawne wartości: 422 z listą {field,message}. Limit JSON 16 KiB.
+Dane treningu. Utworzenie i aktualizacja treningu przyjmują obiekt JSON z datą date oraz tablicą ćwiczeń exercises. Każde ćwiczenie ma nazwę name i tablicę serii sets. Seria zawiera liczbę powtórzeń repetitions i opcjonalny ciężar weightKg. Odpowiedź ma tę samą strukturę uzupełnioną o identyfikator treningu id. Kolejność ćwiczeń i serii jest zachowywana.
 
-Treść POST/PUT: {date:"YYYY-MM-DD",exercises:[{name:"Przysiad",sets:[{repetitions:8,weightKg:"40.125"},{repetitions:6,weightKg:""}]}]}. Kolejność tablic jest zachowana. Odpowiedź szczegółowa dodaje id; weightKg jest tekstem dziesiętnym bez zbędnych końcowych zer, pusty tekst oznacza brak ciężaru. Wejście dopuszcza tekst lub liczbę dla powtórzeń/ciężaru; pusty/nieobecny/null ciężar oznacza brak zapisu, zero jest odrębną wartością. Przecinek dziesiętny jest akceptowany w tekście. Daty nie mogą być przyszłe; wymagane 1–30 ćwiczeń, nazwy 1–100 znaków, 1–30 serii na ćwiczenie, całkowite powtórzenia 1–10000 i opcjonalny ciężar 0–9999,999 kg z maksymalnie trzema miejscami dziesiętnymi. Te limity ograniczają pojedynczy wpis, nie opisują zaleceń treningowych.
+Trening musi zawierać od 1 do 30 ćwiczeń, a każde ćwiczenie od 1 do 30 serii. Nazwa ćwiczenia może mieć od 1 do 100 znaków. Liczba powtórzeń musi być całkowita i mieścić się w zakresie 1-10000. Ciężar może wynosić od 0 do 9999,999 kg i mieć najwyżej trzy miejsca po przecinku. Pominięcie pola weightKg, pusty tekst lub wartość null oznaczają brak zapisu ciężaru; zero oznacza zapisany ciężar 0 kg. Powtórzenia i ciężar można przesłać jako liczbę lub tekst, przy czym tekst ciężaru dopuszcza przecinek dziesiętny. W odpowiedzi weightKg jest tekstem liczbowym z kropką dziesiętną albo pustym tekstem. Data treningu nie może być przyszła.
 
-Tworzenie/edycja są transakcyjne. Edycje tego samego wpisu są serializowane blokadą wiersza; ostatni zatwierdzony zapis zastępuje cały wpis (bez wykrywania konfliktu wersji). Eksport konta ma teraz formatVersion=2 i zawiera także workouts z ćwiczeniami i seriami. Usunięcie konta kaskadowo usuwa treningi. Trening nie zmienia wykonania żadnego nawyku.
+Aktualizacja metodą PUT zastępuje cały trening. Zapis daty, ćwiczeń i serii jest wykonywany w jednej transakcji: zapisywane są wszystkie dane albo żadne. Jeżeli dwie osoby lub karty edytują ten sam wpis, ostatni zatwierdzony zapis zastępuje wcześniejszy. API nie scala konkurencyjnych zmian.
 
+Klucz dostępu i sesja. Pole accessKey jest zwracane przy tworzeniu konta oraz zmianie klucza. Logowanie na podstawie klucza tworzy niezależną sesję. Jeżeli użytkownik ma już aktywną sesję innego konta, zmiana konta wymaga pola confirmSwitch ustawionego na true; bez potwierdzenia serwer zwraca 409. Utworzenie nowego konta przy aktywnej sesji również zwraca 409. Zmiana klucza i usunięcie konta wymagają ponownego podania klucza. Przekroczenie limitu prób operacji wskazanych w tabeli powoduje odpowiedź 429.
 
-## Podsumowania — zaimplementowane
+Obsługa błędów. Odpowiedź 400 oznacza, że serwer nie może poprawnie odczytać żądania, np. z powodu błędnego JSON lub niezgodnego typu pola. Odpowiedź 422 oznacza naruszenie reguł sprawdzanych przez aplikację. Dla walidacji formularza zwracany jest obiekt z polem code równym VALIDATION oraz listą errors; każdy element listy wskazuje pole field i komunikat message. Niepoprawna data w polu formularza jest błędem walidacji (422), natomiast nieczytelny format daty w ścieżce lub parametrze adresu powoduje 400. Treść JSON odczytywana przez trasy kont, nawyków i treningów nie może przekraczać 16 KiB.
 
-GET /api/reports?period=week|month&date=YYYY-MM-DD: domyślnie bieżący tydzień. Wymaga sesji (401). Zwraca {from,to,today,timeZone,habits:[{id,name,scheduleType,weeklyTarget,progress}],workoutCount}. Niepoprawna data: 400; przyszła data lub inny period: 422; awaria/przeciążenie obliczeń: 503 z komunikatem do ponowienia. Filtr to tydzień poniedziałek–niedziela lub miesiąc kalendarzowy, a nie własny tydzień pojedynczego nawyku.
+Większość pozostałych błędów zawiera kod code i komunikat message. Odpowiedzi błędów raportu oraz limitu połączeń SSE mogą zawierać sam komunikat message. Ponowienie poprawnego żądania PUT wykonania nawyku nie tworzy duplikatu. Ponowne cofnięcie wykonania i archiwizacja potwierdzają oczekiwany stan bez powielania zmian. Usunięcie treningu, który został już usunięty, zwraca natomiast 404.
 
-GET /api/habits/{id}/progress: progress z completed, scheduled, periods i streak; cudzy/nieistniejący: 404. Streak zawiera current, best, unit (OCCURRENCES/WEEKS) i archived. Period: {from,to,completed,target,status}; status MET/MISSED/IN_PROGRESS/PARTIAL. Dla tygodniowych nawyków scheduled=0 (nie jest to mianownik celu); target znajduje się w poszczególnych okresach. completed raportu liczy wyłącznie daty z filtra, a wiersze periods dla tygodni liczą całe własne okresy przecinające filtr. Endpoint pojedynczego nawyku wybiera dzisiaj jako zakres okresów, lecz seria obejmuje całą historię. Patrz statistics.md.
+Powiadomienia SSE. Endpointy /api/events/habits i /api/events/workouts utrzymują otwarte połączenia typu text/event-stream. Przesyłają informację o potrzebie odświeżenia, bez treści dziennika. Zdarzenia ready i changed zawierają pole refresh ustawione na true. Po ich odebraniu klient pobiera aktualne dane przez REST. Zdarzenia session-ended i limit zawierają refresh ustawione na false i informują o zakończeniu sesji lub przekroczeniu limitu połączeń.
 
-GET /api/today dodaje weekFrom/weekTo; weekCount dotyczy siedmiu dni liczonych od startDate, nie tygodnia kalendarzowego. Pola tygodniowe mają znaczenie dla WEEKLY_GOAL.
-
-
-## SSE — zaimplementowane
-
-GET /api/events/habits oraz GET /api/events/workouts: uwierzytelniony text/event-stream, event ready/changed z {refresh:true}, session-ended lub limit z {refresh:false}. Nie zawierają danych dziennika. 401 bez sesji, 429 po przekroczeniu limitu. Wznowienie zawsze wymaga pobrania aktualnego REST po ready; brak replay/Last-Event-ID. Heartbeat, limity, sprawdzanie sesji i zasady formularzy: sse.md.
+W czasie bezczynności serwer wysyła co około 15 sekund komentarz podtrzymujący połączenie. Połączenie trwa najwyżej 10 minut, po czym klient może je wznowić. Po ponownym połączeniu należy pobrać aktualny stan, ponieważ serwer nie odtwarza wcześniejszych zdarzeń. Obowiązuje limit 16 połączeń na konto i 256 na instancję aplikacji. Odrzucenie nowego połączenia powoduje odpowiedź 429. Jeżeli limit zostanie osiągnięty już podczas otwierania strumienia, serwer może wysłać zdarzenie limit w rozpoczętej odpowiedzi 200. Wygaśnięcie lub unieważnienie sesji kończy strumień.

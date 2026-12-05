@@ -1,5 +1,11 @@
 # Zabezpieczenia VPS i dalsza konfiguracja
 
+Ten dokument jest rejestrem kolejnych etapów przygotowania serwera.
+Datowane opisy wcześniejszych stanów pozostawiono jako historię.
+Aktualny sposób uruchomienia opisuje [deploy/README.md](../deploy/README.md),
+a bieżące wyniki [verification.md](verification.md).
+
+
 ## Stan obecny — 2026-11-01
 
 Docker, prywatny PostgreSQL, Caddy i aplikacja kont/nawyków są zainstalowane; DNS, proxy Cloudflare i Full (strict) są zweryfikowane. VPS pobiera przetestowane publiczne wydania. Nie ma klucza SSH ani sekretu wdrożeniowego w GitHub Actions. Poniższy rejestr i pierwotna lista dokumentują wcześniejszy etap zabezpieczeń; szczegóły runtime i wdrożenia są w runtime-installation.md oraz verification.md.

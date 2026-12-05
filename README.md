@@ -4,14 +4,29 @@ Projekt semestralny na przedmiot „Programowanie aplikacji internetowych w jęz
 
 ## Stan projektu
 
-Etap kont i nawyków: prywatny dziennik z losowym kluczem (bez e-maila i hasła), sesje, zmiana klucza, eksport/usunięcie danych, trzy harmonogramy nawyków, wykonania, korekty historii, zmiana nazwy i archiwizacja. React jest serwowany przez Spring MVC. Dostępny jest osobny minimalny dziennik treningów: data, ćwiczenia, serie z powtórzeniami/opcjonalnym kg, lista miesięczna, edycja/usunięcie i eksport. Podsumowania tygodnia/miesiąca, serie wszystkich harmonogramów i współbieżne składanie raportu są zaimplementowane. Dwa SSE dla nawyków i treningów są zaimplementowane wraz z odświeżaniem widoków; CI potwierdził 64 testy Java i 7 JS; ręczna akceptacja pozostaje do wykonania. Dokumentacja końcowa i paczka zaliczeniowa pozostają do przygotowania.
+Ukończono funkcje tematu 15: trzy harmonogramy nawyków, wykonania i historię,
+serie, raporty tygodnia i miesiąca oraz minimalny dziennik treningów z ćwiczeniami
+i seriami. Dostęp jest oparty na losowym kluczu, bez e-maila i hasła. Konta mają
+oddzielne dane; dostępne są eksport, rotacja klucza i usunięcie konta.
+Dwa strumienie SSE synchronizują widoki tego samego konta.
+
+Potwierdzono 64 testy Java (w tym 5 właściwości), 11 testów JavaScript
+i 4 pomocnicze testy diagnostyki instalatora w CI. Pokrycie rdzenia:
+121/121 linii (100%) i 137/142 gałęzi (96,48%). Szczegóły i źródła:
+[weryfikacja](docs/verification.md) i [zachowane wyniki](docs/evidence/README.md).
+Autor potwierdził lokalny build, HTTPS, zapis i trwałość danych po restarcie
+oraz synchronizację w Firefoksie na Kali 04-12-2026.
+
+Repozytorium zawiera kod i instrukcje. Dokumentacja zaliczeniowa PDF oraz końcowa
+paczka źródeł są osobnymi plikami do oddania; ich przygotowanie nie jest warunkiem
+lokalnego uruchomienia aplikacji.
 
 ## Ustalony stack
 
 - Java 21, Spring Boot i Spring MVC z funkcyjnymi trasami.
 - PostgreSQL oraz JDBC ze wsparciem Springa; jawny SQL.
 - React, JavaScript, JSX i CSS; Vite jako narzędzie budowania interfejsu.
-- Maven Wrapper jako docelowy sposób budowania części Java.
+- Maven Wrapper do budowania części Java.
 - Czysty rdzeń w Javie: rekordy, typy sealed, niemutowalne kolekcje, Optional i własny Result.
 - SSE dla dwóch strumieni zmian. Bez WebFlux, Reactor, R2DBC, Vavr, Hibernate/JPA i Next.js.
 
@@ -23,8 +38,8 @@ Wersje: Spring Boot 3.5.16, Flyway 11.20.3, Maven 3.9.11, React 19.3.1, Vite 8.3
 - [Zakres i reguły produktu](docs/product.md)
 - [Synchronizacja SSE i scenariusze ręcznej weryfikacji](docs/sse.md)
 - [Architektura i decyzje](docs/architecture.md)
-- [Plan API](docs/api.md)
-- [Wymagania zajęć i plan testów](docs/course-requirements.md)
+- [Opis API](docs/api.md)
+- [Realizacja wymagań zajęć](docs/course-requirements.md)
 - [Rozwój i wdrażanie](docs/development.md)
 - [Konta bez e-maila i hasła](docs/authentication.md)
 - [Konfiguracja VPS i Cloudflare](docs/hosting-setup.md)
@@ -45,11 +60,12 @@ a VPS automatycznie pobiera gotowe obrazy z wydań.
 
 ## Budowanie i testy
 
-Wymagania do budowania: JDK 21, Node 24 i tymczasowy PostgreSQL. Na serwerze produkcyjnym wystarcza Docker/Compose; narzędzia budowania działają w GitHub Actions.
+Wymagania: JDK 21, Node 24 z npm; do testów także osobna baza PostgreSQL. Na serwerze produkcyjnym wystarcza Docker/Compose; narzędzia budowania działają w GitHub Actions.
 
 ```sh
 cd frontend
 npm ci
+npm test
 npm run build
 cd ..
 mkdir -p src/main/resources/static
@@ -71,4 +87,12 @@ Produkcja: https://nawyki.intmain.cc. Publikacja wydania nie jest jeszcze dowode
 
 ## Oddanie
 
-Docelowo kod źródłowy w ZIP oraz dokumentacja PDF około 10–20 stron, zgodnie z instrukcją zajęć. Pliki źródłowe dokumentacji utrzymujemy razem z projektem. Termin, numer zespołu i dane autorów wymagają uzupełnienia.
+Do oddania wymagane są dwa pliki: ZIP ze źródłami oraz PDF około 10-20 stron,
+zgodnie z instrukcją zajęć. ZIP ma zawierać kod, konfigurację i instrukcje,
+bez .git, target, node_modules, skompilowanych plików, zależności, sekretów i danych bazy.
+GitHub **Code -> Download ZIP** udostępnia śledzone źródła, a nie obraz serwera.
+Wersja z katalogu roboczego nie jest automatycznie paczką do oddania:
+archiwum należy przygotować z zatwierdzonego stanu i sprawdzić jego zawartość.
+Termin z Teams oraz nazewnictwo plików dla projektu indywidualnego należy
+sprawdzić przed przekazaniem; nie wymaga to zmiany kodu.
+Prywatne materiały zajęć i dokumentacja z danymi autora pozostają poza publicznym repozytorium.

@@ -1,50 +1,38 @@
-# Rozwój i wdrażanie
+# Budowanie, testowanie i wdrażanie
 
-## Cel organizacyjny
+## Dwa sposoby korzystania z tych samych źródeł
 
-Repozytorium: https://github.com/sirdobro/nawyki.git
+Lokalnie aplikację można zbudować z ZIP, bez GitHuba, Dockera i hostingu.
+Wymagania, skrypty i polecenia znajdują się w [local-running.md](local-running.md).
+Maven i npm pobierają zależności, a Spring obsługuje gotowy interfejs React.
+Osobna baza nawyki_test służy wyłącznie testom.
 
-Docelowy katalog lokalny: C:\Users\mikep\Documents\Prog\nawyki
+Wersja publiczna działa na jednym VPS OVHcloud: aplikacja, PostgreSQL i Caddy
+są uruchamiane przez Docker Compose. DNS i proxy obsługuje Cloudflare.
+Node, Maven i JDK są potrzebne do budowania obrazu, nie jako usługi produkcyjne.
 
-Użytkownik chce możliwie wcześnie klikać kolejne wersje online, bez konieczności uruchamiania aplikacji i bazy lokalnie. Kod może być edytowany lokalnie; budowanie i testy mają działać w GitHub Actions. Hosting całej aplikacji i PostgreSQL u jednego dostawcy. Zakupiono OVHcloud VPS-1 z Ubuntu 26.04 LTS. Serwer jest dostępny przez SSH; pierwszy szkielet aplikacji wdrożono jako df4b2f2.
+## Automatyczna publikacja
 
-## Etapy
+1. Zmiana trafia do GitHub. PR oraz main przechodzą weryfikację.
+2. Actions sprawdza diagnostykę instalatora, buduje źródła przez
+   setup-local.sh --build-only i uruchamia testy JavaScript oraz Maven verify.
+3. Testy integracyjne używają jednorazowego PostgreSQL, bez danych wersji publicznej.
+4. Poprawnie zweryfikowany, aktualny main jest budowany do obrazu i publikowany
+   jako wydanie deploy-<pełny SHA> wraz z sumą SHA-256.
+5. Timer na VPS pobiera wydanie, sprawdza archiwum i uruchamia obraz.
+   Nieudana kontrola gotowości przywraca poprzedni obraz, jeśli jest dostępny.
 
-1. Uzgodnienia i instrukcje repozytorium — ten commit.
-2. Budowalny szkielet Java/MVC, PostgreSQL i React; przypięte wersje, wrapper, lockfile, migracje i pierwsze testy.
-3. Rzeczywisty workflow CI: budowanie obu części, jednostkowe/właściwości, integracyjne z tymczasowym PostgreSQL, kontrola pokrycia.
-4. Przygotowanie VPS i HTTPS; decyzja o dostępie do dziennika. Automatyczne wdrażanie po pomyślnym CI.
-5. Nawyki, wykonania i historia; następnie serie, raporty, minimalne treningi i SSE.
-6. Weryfikacja wszystkich wymagań, dokumentacja PDF i czyste archiwum źródeł.
+Nie przekazujemy klucza SSH do GitHub Actions. VPS pobiera publiczne wydania,
+a hasła bazy pozostają na serwerze. Cofnięcie obrazu nie cofa migracji SQL.
+Szczegóły operacyjne: [deploy/README.md](../deploy/README.md).
 
-Hosting OVHcloud jest już zakupiony; nie zamawiamy następnego serwera. Nie tworzymy teraz pozornego CI bez kompilowalnej aplikacji.
+## Stan zakończenia implementacji
 
-## Docelowy przepływ
+Konta, nawyki, treningi, serie, raporty i oba SSE są zaimplementowane.
+W tygodniowym celu nawyku okres trwa siedem dni od startDate; szczegółowe zasady
+archiwizacji i bieżących okresów opisuje [statistics.md](statistics.md).
+Autor potwierdził działanie wersji publicznej oraz lokalnej instalacji na Kali.
+Wyniki testów są zapisane w [verification.md](verification.md).
 
-Branch → przegląd zmian/PR → testy → main → wdrożenie → sprawdzenie stałego adresu online.
-
-Zatwierdzono: poprawna weryfikacja bieżącego main publikuje obraz jako publiczne wydanie GitHub, a VPS pobiera je co około trzy minuty. Prywatny klucz SSH nie jest przekazywany do GitHub. Zmiany w repozytorium nie powinny wykonywać dowolnego kodu z niezaufanego PR z dostępem do sekretów; nie używamy uprzywilejowanego pull_request_target do takiego budowania.
-
-Jedno środowisko online służy rozwojowi i demonstracji. Testy CI mają własną, usuwaną bazę PostgreSQL i fikcyjne dane. Nie podłączamy testów do bazy online.
-
-## Wdrożenie
-
-Planowany pakiet: Spring Boot ze statycznym buildem Reacta; PostgreSQL jako osobny proces/kontener na tym samym VPS; reverse proxy i HTTPS. Docker Compose jest kandydatem do powtarzalnego uruchamiania, nie dodatkową usługą hostingową. Node nie musi działać na produkcji.
-
-Przed pierwszym wdrożeniem potrzebne są: zatwierdzony zakup serwera, adres aplikacji nawyki.intmain.cc, dostęp wdrożeniowy, sekrety bazy, polityka dostępu i trwały wolumen PostgreSQL. Użytkownik wyłączył stałe eksporty i dodatkowy system backupu z zakresu MVP; dane są testowe, pozostaje backup OVH. Zdefiniujemy healthcheck, zachowanie podczas migracji i powrót do poprzedniego obrazu. Cofnięcie aplikacji nie cofa automatycznie zmian schematu bazy.
-
-## Otwarte decyzje
-
-- Konta zatwierdzone: wiele pseudonimowych kont z kluczem dostępu, bez e-maila i hasła; szczegóły w authentication.md.
-- Cel N dni w pierwszym i ostatnim niepełnym tygodniu.
-- Wersje narzędzi ustalono i przypięto; bieżąca lista znajduje się w README.
-- VPS OVHcloud oraz domena nawyki.intmain.cc są wybrane; DNS, HTTPS i pierwsza automatyczna publikacja/wdrożenie są zweryfikowane. Bez dodatkowych backupów i monitoringu w MVP.
-
-Nie są to powody do ponownego otwierania ustalonego wyboru języka, bazy ani frontendu.
-
-## Bieżący etap
-
-Etapy 1–4 są wykonane. Konta i podstawowy dziennik nawyków są wdrożone jako f2ab4c9; wyniki i wykryte/poprawione błędy: verification.md. Pozostały serie/raporty, minimalne treningi i dwa SSE, potem wspólna weryfikacja wymagań oraz dokumentacja do oddania. Zasada celu w niepełnym tygodniu pozostaje otwarta przed implementacją serii tygodniowych.
-
-
-Dziennik treningów jest zaimplementowany i zweryfikowany w izolowanych testach (37 testów łącznie); stan publikacji i testów online opisuje verification.md. Obejmuje osobną zakładkę, pięć tras REST, V3 schematu i eksport. Statystyki, kompletne serie i SSE pozostają kolejnymi etapami.
+Końcowe czynności oddania obejmują PDF według szablonu, sprawdzenie objętości
+i czystego ZIP źródeł. Nie oznaczają planowania kolejnych funkcji aplikacji.

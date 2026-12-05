@@ -1,5 +1,27 @@
 # Weryfikacja fundamentu 2026-10-31
 
+## Aktualne wyniki - 04-12-2026
+
+GitHub Actions [47406123069](https://github.com/sirdobro/nawyki/actions/runs/47406123069)
+dla 343e9aa zakończył verify i publish poprawnie. Wykonano 64 testy Java
+(28 domain, 4 application i 32 integracyjne HTTP), bez niepowodzeń, błędów i pominięć.
+Pięć testów domain korzysta z QuickTheories. Osobno przeszło 11 testów JavaScript
+i 4 pomocnicze testy diagnostyki instalatora. CI zbudował źródła skryptem build-only.
+JaCoCo: domain 121/121 linii (100%) i 137/142 gałęzi (96,48%).
+[Zachowane wyniki](evidence/README.md) nie wymagają dostępności czasowych artefaktów Actions.
+
+Autor potwierdził lokalnie na Kali: build React/JAR, HTTPS, utworzenie konta,
+zapis nawyków i treningów, działanie start-local.sh, trwałość zapisanych danych
+po restarcie VM, synchronizację bez odświeżania oraz 64 testy Java i 11 JavaScript.
+Lokalny Maven potwierdził próg pokrycia; dokładne procenty powyżej pochodzą z raportu CI.
+Nie przeprowadzano testów obciążeniowych ani weryfikacji wszystkich systemów.
+
+## Historyczny przebieg prac
+
+Poniższe wpisy opisują stan w dniu konkretnego etapu. Starsze liczby testów,
+brakujące wówczas moduły i oczekiwanie na akceptację nie są bieżącym stanem projektu.
+
+
 To wyniki pierwszego szkieletu, nie pełnego MVP ani wszystkich wymagań zajęć.
 
 Sprawdzono w kontenerach Java 21 i Node 24, z osobnym tymczasowym PostgreSQL 18.6. Baza testowa używała oddzielnej sieci i tmpfs; po testach usunięto kontener i sieć. Nie używano bazy wdrożonej aplikacji.

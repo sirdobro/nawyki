@@ -9,7 +9,7 @@ Pomóc użytkownikowi zaplanować powtarzalne działania, szybko zaznaczać wyko
 1. Dzisiaj: nawyki zaplanowane na wybrany dzień, oznaczanie i cofanie wykonania, osobna lista elastycznych celów tygodniowych.
 2. Nawyki: tworzenie, zmiana nazwy, szczegóły, historia, serie i archiwizacja.
 3. Treningi: lista wpisów i formularz daty, ręcznych nazw ćwiczeń i poszczególnych serii z powtórzeniami oraz opcjonalnym ciężarem w kg. Odczyt, poprawianie i usuwanie wpisów.
-4. Statystyki: tydzień/miesiąc, wykonania i cele nawyków, bieżące i najlepsze serie, liczba treningów.
+4. Podsumowanie: tydzień/miesiąc, wykonania i cele nawyków, bieżące i najlepsze serie, liczba treningów.
 
 Nie dodajemy katalogu ćwiczeń, planów, szablonów treningowych, timera, rekordów, szacowania maksymalnego ciężaru, filmów, integracji z zegarkiem ani automatycznego powiązania treningu z nawykiem. Brak czatu, rankingów, powiadomień push i offline sync.
 
@@ -26,7 +26,7 @@ Nie dodajemy katalogu ćwiczeń, planów, szablonów treningowych, timera, rekor
 - Seria celu tygodniowego jest liczona w tygodniach, nie dniach. Nieukończony bieżący tydzień nie jest porażką. Osiągnięty cel bieżącego tygodnia może przedłużyć serię.
 - Nieukończone bieżące okresy pokazujemy jako „w toku”, a nie jako zamknięty wynik. Przyszłe terminy nie wchodzą do mianownika realizacji do dzisiaj.
 - Serie i statystyki wynikają z historii. Nie zapisujemy niezależnego, ręcznie aktualizowanego licznika serii.
-- Strefa czasowa jest jawnym ustawieniem, początkowo Europe/Warsaw.
+- Strefa czasowa aplikacji to Europe/Warsaw; interfejs nie udostępnia jej zmiany.
 - Harmonogram nie jest edytowalny w pierwszej wersji. Archiwizacja i nowy nawyk zastępują zmianę reguł historycznych.
 - Archiwizacja zachowuje historię i wyłącza kolejne terminy od lokalnej daty archiwizacji. Korekty wcześniejszych wykonań są dozwolone; nowe wykonania od tej daty nie.
 
@@ -40,19 +40,22 @@ Kolejność ćwiczeń i serii jest zachowana. Zapis lub aktualizacja całego tre
 
 ## Kryteria akceptacji
 
-| ID | Potrzeba | Kryterium |
-|---|---|---|
-| US-01 | Zaplanować nawyk | Każdy z trzech harmonogramów ma poprawnie walidowany model; formularz pokazuje wiele niezależnych błędów. |
-| US-02 | Zaznaczyć wykonanie | Powtórne lub jednoczesne żądanie nie tworzy duplikatu. |
-| US-03 | Poprawić historię | Cofnięcie lub dodanie zaległego wykonania aktualizuje serię i raport. |
-| US-04 | Śledzić regularność | Dni wolne i nieukończone okresy nie powodują fałszywej utraty serii. |
-| US-05 | Zarchiwizować nawyk | Nawyk znika z kolejnych planów; przeszła historia pozostaje dostępna. |
-| US-06 | Zapisać trening | Wszystkie ćwiczenia i serie zapisują się razem albo żadne. |
-| US-07 | Poprawić trening | Użytkownik może otworzyć, zmienić i usunąć wpis. |
-| US-08 | Zobaczyć postęp | Raporty tygodnia i miesiąca wskazują okres, sposób liczenia celu i liczbę treningów. |
-| US-09 | Korzystać w dwóch kartach | Zmiany nawyków/wykonań i treningów aktualizują właściwe widoki przez dwa strumienie SSE. |
+| ID | Historyjka użytkownika | Kryteria akceptacji | Status |
+|---|---|---|---|
+| US-01 | Jako użytkownik chcę wracać do prywatnego dziennika za pomocą klucza, aby korzystać z niego bez konta e-mail. | Utworzenie konta udostępnia klucz; poprawny klucz pozwala się zalogować. Użytkownik ma dostęp tylko do własnych danych. | Zrealizowane |
+| US-02 | Jako użytkownik chcę ustalić harmonogram nawyku, aby zaplanować jego regularne wykonywanie. | Można utworzyć nawyk codzienny, w wybrane dni lub z celem N dni w tygodniu. Niepoprawne dane są odrzucane z komunikatami. | Zrealizowane |
+| US-03 | Jako użytkownik chcę zaznaczać i cofać wykonanie nawyku, aby prowadzić poprawną historię. | Można uzupełniać dozwolone daty do dzisiaj i cofać wykonania. Ponowne zaznaczenie tej samej daty nie tworzy duplikatu. | Zrealizowane |
+| US-04 | Jako użytkownik chcę przeglądać serie i podsumowania, aby ocenić regularność. | Widoczne są bieżąca i najlepsza seria oraz podsumowania tygodnia i miesiąca. Obliczenia uwzględniają harmonogram; nieukończony bieżący okres nie przerywa serii. | Zrealizowane |
+| US-05 | Jako użytkownik chcę archiwizować nieaktualne nawyki, aby zachować czytelną listę. | Archiwizacja usuwa nawyk z planu od dnia archiwizacji, zachowując historię i możliwość korekty wcześniejszych wykonań. | Zrealizowane |
+| US-06 | Jako użytkownik chcę zapisywać treningi, aby móc wracać do ćwiczeń i wykonanych serii. | Trening zawiera datę, ćwiczenia i serie z powtórzeniami oraz opcjonalnym ciężarem. Można go wyświetlić, edytować i usunąć; wszystkie dane wpisu zapisują się razem albo zapis jest w całości wycofywany. | Zrealizowane |
+| US-07 | Jako użytkownik chcę widzieć zmiany w drugiej otwartej karcie, aby pracować na aktualnych danych. | Zmiany nawyków i treningów odświeżają właściwe widoki przez dwa strumienie SSE, bez ręcznego przeładowania i bez nadpisywania niezapisanego formularza treningu. | Zrealizowane |
+| US-08 | Jako użytkownik chcę wyeksportować lub usunąć swój dziennik, aby zarządzać własnymi danymi. | Eksport JSON obejmuje nawyki, wykonania i treningi. Usunięcie konta wymaga klucza i usuwa powiązane dane. | Zrealizowane |
 
-Stan etapu kont/nawyków: US-01, US-02 i US-05 zaimplementowane; US-03 pozwala poprawiać historię; serie w historii i raport są przeliczane z zapisanych wykonań. US-06 i US-07 są zaimplementowane w osobnej zakładce Treningi; US-04 i US-08 są zaimplementowane (podsumowania i serie), potwierdzone w CI 42473999791, oczekują ręcznej akceptacji; US-09 jest zaimplementowane w dwóch kanałach SSE, potwierdzone w CI 42483989306, oczekuje ręcznej akceptacji. Ekran Dzisiaj rozdziela zaplanowane terminy i elastyczne cele tygodniowe; pokazuje licznik wraz z datami własnego siedmiodniowego okresu.
+Wszystkie powyższe kryteria są zaimplementowane. Automatyczne wyniki obejmują
+64 testy Java, 11 JavaScript i 4 testy diagnostyki instalatora w CI.
+Autor zaakceptował działanie wersji publicznej oraz 04-12-2026 potwierdził
+lokalne budowanie, start HTTPS, trwałość danych i synchronizację w Firefoksie.
+Ekran Dzisiaj rozdziela zaplanowane wykonania i cele tygodniowe.
 
 ## Interfejs
 

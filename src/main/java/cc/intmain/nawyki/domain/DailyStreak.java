@@ -5,7 +5,7 @@ import java.util.Collection;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** Pure daily-habit calculation; scheduled and weekly streaks are a later step. */
+/** Pure daily-habit calculation; HabitProgress handles all schedule variants. */
 public final class DailyStreak {
     private DailyStreak() {}
 

@@ -1,5 +1,11 @@
 # Konfiguracja hostingu nawyki.intmain.cc
 
+Ten dokument jest rejestrem kolejnych etapów przygotowania serwera.
+Datowane opisy wcześniejszych stanów pozostawiono jako historię.
+Aktualny sposób uruchomienia opisuje [deploy/README.md](../deploy/README.md),
+a bieżące wyniki [verification.md](verification.md).
+
+
 ## Stan i wybór
 
 Wybrano OVHcloud VPS-1: Ubuntu 26.04 LTS, x86_64, około 4 GB RAM i 40 GB dysku. Konto administracyjne ubuntu; dostęp kluczem SSH. Docelowy adres aplikacji: nawyki.intmain.cc. Cloudflare zarządza DNS, a cała aplikacja i PostgreSQL będą na jednym VPS.

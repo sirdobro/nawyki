@@ -1,39 +1,45 @@
-# Wymagania zajęć i weryfikacja
+# Realizacja wymagań zajęć
 
-Podstawa: dostarczona instrukcja lab-script-pl.pdf, punkty 5 i 7.2, oraz szablon dokumentacji. Nie kopiujemy prywatnych materiałów do repozytorium. Temat 15 obejmuje nawyki i treningi z ćwiczeniami oraz seriami powtórzeń.
+Podstawa: prywatna instrukcja lab-script-pl.pdf, punkty 5 i 7.2, oraz szablon dokumentacji.
+Materiały źródłowe zajęć nie są publikowane w repozytorium. Temat 15 obejmuje
+nawyki z trzema harmonogramami, wykonania, serie, treningi oraz raporty tygodnia i miesiąca.
 
-## Macierz realizacji
-
-| Nr | Wymaganie | Planowany dowód | Stan |
+| Nr | Wymaganie | Realizacja i dowód | Stan |
 |---|---|---|---|
-| 1 | Niemutowalne typy produktowe/sumacyjne, bez null w dziedzinie | HabitRules, WorkoutRules, Schedule, Result; kopie kolekcji i Optional | Zaimplementowane dla nawyków i treningów |
-| 2 | Czysty rdzeń, efekty na brzegach, jawne zależności | domain: czysta walidacja, DailyStreak i testy bez Springa | Zaimplementowane dla obecnego rdzenia |
-| 3 | Błędy jako wartości, kumulacja błędów | Result i test trzech niezależnych błędów żądania | Zaimplementowane |
-| 4 | Min. 8 REST endpointów JSON, składane trasy/filtry | docs/api.md, JournalRoutes i JournalApiIT | Ponad 8 tras JSON, w tym treningi, raport i serie |
-| 5 | Baza, niemutowalne odwzorowanie, transakcja | PostgreSQL/JDBC, transakcje kont, wykonań i treningów; test częściowego błędu zapisu i zastępowania treningu | Zaimplementowane dla obecnych zapisów |
-| 6 | Min. 2 endpointy reaktywne/strumieniowe | JournalStreams, JournalChanges, JournalStreamsIT | Zaimplementowane i potwierdzone w CI 42483989306 |
-| 7 | Operacja współbieżna bez wspólnego mutowalnego stanu | ReportService, ParallelReport, bariera w ParallelReportTest | Zaimplementowane i potwierdzone w CI 42473999791 |
-| 8 | Testy jednostkowe, min. 3 właściwości, API, min. 70% linii rdzenia | 64 testy Java, w tym 5 właściwości; 121/121 linii obecnego domain | Spełnione dla obecnego kodu; kolejne moduły wymagają testów |
-| 9 | Instrukcja budowy, uruchomienia i testów | README, Dockerfile, CI, deploy/ i docs/verification.md | Zaimplementowane; kompletna instrukcja oddania pozostała |
+| 1 | Niemutowalny model dziedziny | domain: rekordy, Schedule, Result, Optional i kopie kolekcji | Zrealizowane |
+| 2 | Czysta logika, efekty w powłoce | HabitRules, WorkoutRules, HabitProgress; daty przekazywane w parametrach | Zrealizowane |
+| 3 | Błędy jako wartości i kumulacja | Result.Invalid i walidatory; testy kilku błędów jednocześnie | Zrealizowane |
+| 4 | Min. 8 tras REST JSON, składanie funkcji | 28 tras JSON; RouterFunction i filtry; docs/api.md | Zrealizowane |
+| 5 | Baza i transakcje | PostgreSQL/JDBC; atomowe zapisy kont i treningów; testy rollback | Zrealizowane |
+| 6 | Min. 2 endpointy strumieniowe | /api/events/habits i /api/events/workouts; JournalStreamsIT | Zrealizowane |
+| 7 | Operacja współbieżna bez wspólnego mutowalnego wyniku | ReportService/ParallelReport; test z CyclicBarrier; osobne połączenia i odczyty | Zrealizowane |
+| 8 | Testy jednostkowe, min. 3 właściwości, integracja API, min. 70% linii rdzenia | 64 testy Java, w tym 5 właściwości i 32 integracyjne; domain 121/121 linii | Zrealizowane |
+| 9 | Instrukcja budowania, uruchamiania i testów | README, docs/local-running.md, scripts/, deploy/README.md | Zrealizowane |
 
-## Plan testów
+## Dowody
 
-- Jednostkowe: trzy harmonogramy, daty graniczne, strefa czasowa, serie dzienne i tygodniowe, archiwizacja, walidacja treningu i kumulacja błędów.
-- Właściwości: przestawienie kolejności historii nie zmienia serii; duplikaty dat nie zmieniają wyniku; dodanie dat poza harmonogramem do surowego wejścia obliczeń nie zmienia wyniku serii. Nie generujemy wyłącznie trywialnych przykładów; kontrakt surowego wejścia i oczyszczania określimy przed testem.
-- Integracyjne z prawdziwym PostgreSQL: CRUD, kody i JSON, dwa równoczesne PUT tego samego wykonania, poprawne dane po restarcie aplikacji, rollback treningu, dwa strumienie SSE i rozłączenia.
-- Frontend: główny przepływ, zachowanie danych po błędzie, klawiatura, mały ekran i komunikaty stanu.
-- Pokrycie: co najmniej 70% linii samego rdzenia; nie maskujemy wyniku pokryciem konfiguracji lub kontrolerów. Narzędzia i raport dobierzemy w szkielecie.
+GitHub Actions 47406123069 dla 343e9aa: verify i publish success,
+64 testy Java bez niepowodzeń, błędów i pominięć. Pokrycie domain:
+121/121 linii (100%) i 137/142 gałęzi (96,48%).
+Zachowany raport: [evidence/README.md](evidence/README.md).
+Osobno wykonano 11 testów JavaScript i 4 pomocnicze testy diagnostyki instalatora.
+Autor 04-12-2026 potwierdził lokalny build, HTTPS, testy Java/JS,
+trwałość danych po restarcie i ręczną synchronizację widoków.
 
-## Dokumentacja końcowa
+## Oddanie
 
-Około 10–20 stron PDF: tytuł i dane zespołu, macierz realizacji, udział autorów, problem i użytkownicy, historyjki i kryteria, technologie z wersjami, diagram architektury, projekt funkcyjny z rzeczywistym kodem, API, diagram bazy i transakcje, testy i pokrycie, uruchamianie, decyzje i ograniczenia, użycie AI.
-
-Nie wypełniamy statusów realizacji, udziałów autorów ani wyników testów na podstawie planu. Numer zespołu, rok akademicki, termin i dane autorów potwierdza użytkownik.
+Wymagane są źródła w ZIP i dokumentacja w jednym PDF około 10-20 stron.
+PDF według szablonu obejmuje stronę tytułową, tabelę realizacji, udział autora,
+cel i użytkowników, historyjki, technologie, architekturę, projekt funkcyjny,
+API, bazę/transakcje, testy/pokrycie, uruchamianie, decyzje/ograniczenia i użycie AI.
+Termin wynika z zadania Teams. Nazewnictwa dla projektu indywidualnego nie należy
+zastępować wymyślonym numerem zespołu.
 
 ## Użycie AI
 
-Dotychczas: Codex pomagał przeanalizować materiały, porównać technologie i hosting, ustalić zakres i interfejs oraz przygotować początkowe dokumenty repozytorium. AI przygotował też szkielet, interfejs React, trasy HTTP, model i walidację nawyków, SQL/JDBC, testy, dokumentację i automatyzację wdrożenia. Nie oznacza to samodzielnego wykonania tych elementów przez człowieka. Rozdział końcowy należy aktualizować w miarę implementacji, wskazując rzeczywiste pliki i zastosowania.
-
-Etap podsumowań: HabitProgress dla trzech harmonogramów, bieżące/najlepsze serie i raporty w React; AI przygotował kod, testy i opis reguł w statistics.md. Użytkownik wybrał własne siedmiodniowe okresy od daty startu. GitHub Actions 42473999791 potwierdził 55 testów Java i pokrycie domain 121/121 linii (100%); frontend: 7 testów dat i poprawny build. Dwa SSE są zaimplementowane i potwierdzone w CI 42483989306: 64 testy Java, zero błędów/pominięć i domain 121/121 linii; ręczna akceptacja interfejsu pozostaje po stronie użytkownika.
-
-Etap SSE: AI przygotował JournalChanges, JournalStreams, sprawdzanie sesji, publikację po commit w adapterach, useJournalEvents i odświeżanie widoków, testy JournalStreamsIT oraz docs/sse.md. Ręczną akceptację wykonuje użytkownik w Firefoksie.
+Codex pomagał analizować wymagania i alternatywy, generował i iteracyjnie zmieniał
+kod wszystkich głównych części, testy, SQL, konfigurację wdrożenia i dokumentację.
+Zakres obejmuje src/main/java, src/main/resources/db/migration, frontend/src,
+src/test/java, scripts, deploy, workflow oraz opisy w README i docs.
+Autor wybierał zakres i rozwiązania, przygotowywał dostęp do środowisk,
+wykonywał testy ręczne i akceptował wersje. Szczegółowy opis znajduje się w R13 PDF.

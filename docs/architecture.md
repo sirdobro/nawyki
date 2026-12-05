@@ -4,17 +4,26 @@
 
 ```mermaid
 flowchart LR
-    Browser[React w przeglądarce] -->|REST JSON i SSE| HTTP[Spring MVC funkcyjne trasy]
-    HTTP --> App[Orkiestracja przypadków użycia]
-    App --> Domain[Czysty rdzeń Java]
-    App --> Store[Adapter JDBC]
+    Browser[React w przeglądarce] -->|REST JSON| HTTP[Spring MVC i zabezpieczenia]
+    HTTP -->|SSE| Browser
+    HTTP --> App[Usługi kont i raportów]
+    HTTP --> Store[Repozytoria JDBC]
+    HTTP --> Domain[Czysty rdzeń Java]
+    HTTP --> Clock[Clock]
+    App --> Domain
+    App --> Store
+    Store --> Domain
     Store --> PG[(PostgreSQL)]
-    Clock[Zegar i konfiguracja] --> App
+    App -->|SQL kont i sesji| PG
 ```
 
-Strzałki pokazują zależności/wywołania. Rdzeń nie zależy od adapterów. App pobiera dane, przekazuje niemutowalne wartości do rdzenia i zapisuje wynik. Interfejs nigdy nie łączy się bezpośrednio z bazą.
+Strzałki między modułami wskazują zależności i wywołania. HTTP, application,
+persistence i domain to pakiety jednego procesu Java. Proste operacje tras
+wywołują repozytoria bezpośrednio; AccountService również wykonuje SQL.
+Rdzeń otrzymuje dane i daty jako wartości. Nie zależy od Springa, HTTP, bazy ani zegara.
+Interfejs nie łączy się bezpośrednio z PostgreSQL.
 
-## Docelowe moduły
+## Moduły
 
 - domain: typy nawyków, harmonogramów, wykonań, treningów, Result i błędów; czyste walidatory i obliczenia.
 - application: koordynacja odczytów, obliczeń, transakcji, zegara i współbieżności.
@@ -22,13 +31,13 @@ Strzałki pokazują zależności/wywołania. Rdzeń nie zależy od adapterów. A
 - persistence: SQL, mapowanie wierszy na niemutowalne rekordy i transakcje JDBC.
 - frontend: React/JSX/CSS, formularze, stan widoków i subskrypcje.
 
-Pakiety domain, application, http i persistence są zaimplementowane dla kont i nawyków. Nie tworzymy pustych klas ani niepotrzebnych mikroserwisów.
+Pakiety obsługują konta, nawyki, treningi, serie, raporty i SSE. Model jest wspólny dla uruchomienia lokalnego i serwerowego.
 
-## Plan danych
+## Przechowywane dane
 
-Zatwierdzone konta wieloużytkownikowe dodają account, access_key_verifier i session. Zasoby dziennika mają właściciela; odczyty, zapisy, raporty i SSE zawsze stosują zakres konta z uwierzytelnionej sesji. Szczegóły: authentication.md. Docelowy adres: https://nawyki.intmain.cc.
+Konta korzystają z tabel account, access_key_verifier i account_session. Zasoby dziennika mają właściciela; odczyty, zapisy, raporty i SSE zawsze stosują zakres konta z uwierzytelnionej sesji. Szczegóły: authentication.md. Docelowy adres: https://nawyki.intmain.cc.
 
-Zaimplementowane tabele: account, access_key_verifier, account_session, auth_rate_bucket, habit (dni harmonogramu jako integer[]) i habit_completion oraz workout, workout_exercise, workout_set. Obce klucze, kolejność ćwiczeń/serii oraz UNIQUE(habit_id, completion_date). Kształt schematu, ograniczenia i migracje zostaną dopracowane razem z modelem. Option/Optional mapujemy na SQL NULL wyłącznie na granicy, nie wpuszczając null do rdzenia.
+Zaimplementowane tabele: account, access_key_verifier, account_session, auth_rate_bucket, habit (dni harmonogramu jako integer[]) i habit_completion oraz workout, workout_exercise, workout_set. Obce klucze, kolejność ćwiczeń/serii oraz UNIQUE(habit_id, completion_date). Schemat i ograniczenia są zdefiniowane w migracjach V1-V3. Option/Optional mapujemy na SQL NULL wyłącznie na granicy, nie wpuszczając null do rdzenia.
 
 Trening i jego dzieci zapisujemy w jednej transakcji JDBC. Każda operacja współbieżna korzysta z własnych zasobów; nie przekazujemy wspólnego Connection między zadaniami. Publikacja zmiany do SSE następuje po zatwierdzeniu transakcji. Po ponownym połączeniu klient odświeża stan z REST, aby nie polegać na niezawodności ulotnych zdarzeń.
 
@@ -46,7 +55,7 @@ Trening i jego dzieci zapisujemy w jednej transakcji JDBC. Każda operacja wspó
 
 ## Współbieżność
 
-Zaimplementowano (ReportService i ParallelReport; szczegóły w statistics.md): niezależne podsumowanie nawyków i podsumowanie treningów uruchamiane współbieżnie, następnie składane w raport. Jawny executor, ograniczona liczba zadań, niemutowalne wejścia i wyniki, obsługa błędów i zamykanie zasobów. Można wykorzystać wątki wirtualne Java 21 bez API preview. Implementacja musi pokazać rzeczywiście nakładającą się pracę, nie jedynie opakowanie sekwencji w Future.
+Zaimplementowano (ReportService i ParallelReport; szczegóły w statistics.md): niezależne podsumowanie nawyków i podsumowanie treningów uruchamiane współbieżnie, następnie składane w raport. Jawny executor, ograniczona liczba zadań, niemutowalne wejścia i wyniki, obsługa błędów i zamykanie zasobów. Raport używa ograniczonej puli czterech wątków platformowych. Test z CyclicBarrier potwierdza jednoczesne wykonanie; wątki wirtualne są użyte osobno do obsługi SSE.
 
 ## Transakcje nawyków
 

@@ -3,8 +3,11 @@
 Te same źródła służą do lokalnego budowania i automatycznego wdrażania.
 GitHub Actions buduje i testuje obraz, a VPS pobiera gotowe wydania.
 Uruchomienie lokalne nie wymaga GitHuba, Dockera, Cloudflare ani Caddy.
-Poniższa procedura jest przygotowana do weryfikacji na Kali/Debian;
-pełne przejście na VM pozostaje do potwierdzenia.
+Procedurę sprawdzono na Kali GNU/Linux Rolling 2026.3 dnia 04-12-2026:
+zbudowano React i JAR, uruchomiono lokalny HTTPS, potwierdzono zapis i trwałość danych
+po restarcie oraz synchronizację widoków. Przeszło 64 testy Java i 11 JavaScript.
+Skrypt uruchomieniowy został sprawdzony ręcznie; diagnostyka i build-only również w CI.
+Nie oznacza to przetestowania wszystkich sugerowanych dystrybucji.
 
 ## Wymagania i źródła
 
